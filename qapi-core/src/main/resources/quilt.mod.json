@@ -6,7 +6,7 @@
     "version": "${version}",
     "metadata": {
       "name": "Quilt API",
-      "description": "A Quilt API bundle for Minecraft 26.3 with upstream Fabric API compatibility included.",
+      "description": "QAPI provides API support for Fabric mods on Quilt Loader.",
       "contact": {
         "homepage": "https://github.com/Anti-Vision/Quilt-API",
         "sources": "https://github.com/Anti-Vision/Quilt-API"
