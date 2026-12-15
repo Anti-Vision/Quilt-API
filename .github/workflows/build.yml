@@ -20,12 +20,12 @@ jobs:
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: '25'
 
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '8.8'
+          gradle-version: '9.2.1'
 
       - name: Build and test
         run: gradle build --no-daemon
@@ -48,6 +48,8 @@ jobs:
               mod = manifest["quilt_loader"]
               if mod["id"] != "qapi":
                   raise SystemExit("Unexpected QAPI mod ID")
+              if mod["depends"][-1]["versions"] != "26.3":
+                  raise SystemExit("QAPI is not restricted to Minecraft 26.3")
               nested_path = "META-INF/jars/fabric-api.jar"
               if nested_path not in mod.get("jars", []):
                   raise SystemExit("quilt.mod.json does not declare the nested Fabric API JAR")
@@ -58,14 +60,17 @@ jobs:
           with zipfile.ZipFile(io.BytesIO(nested_bytes)) as fabric_api:
               if "fabric.mod.json" not in fabric_api.namelist():
                   raise SystemExit("Nested artifact is not a Fabric mod JAR")
+              fabric_meta = json.loads(fabric_api.read("fabric.mod.json"))
+              if fabric_meta.get("version") != "0.169.4+26.3":
+                  raise SystemExit("Nested Fabric API version does not match Minecraft 26.3")
 
-          print("QAPI metadata and nested Fabric API JAR verified.")
+          print("QAPI 26.3 metadata and nested Fabric API JAR verified.")
           PY
 
       - name: Upload QAPI JAR
         uses: actions/upload-artifact@v4
         with:
-          name: quilt-api-build
+          name: quilt-api-26.3
           path: qapi-core/build/libs/quilt-api-0.1.0-SNAPSHOT.jar
           if-no-files-found: error
           retention-days: 14
