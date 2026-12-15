@@ -2,23 +2,24 @@
 
 **One Quilt library download, with Fabric API compatibility included.**
 
-Quilt API is a community-maintained library bundle for Quilt. The first release target packages the upstream Fabric API distribution as a nested mod JAR, so players can install QAPI without separately downloading Fabric API.
+Quilt API is a community-maintained library bundle for Quilt. The Minecraft 26.3 build packages the upstream Fabric API distribution as a nested mod JAR, so players can install QAPI without separately downloading Fabric API.
 
-## What this first build does
+## What this build does
 
 - Provides a Quilt mod with the ID `qapi`.
+- Targets Minecraft 26.3 exactly.
 - Nests the upstream Fabric API aggregate JAR inside the QAPI distribution.
 - Lets Quilt Loader discover Fabric API and its own nested modules through the standard nested-mod mechanism.
 - Keeps upstream Fabric API unmodified instead of copying or relocating its classes.
 - Establishes a Java/Gradle project and a test/CI baseline for future Quilt-native APIs.
 
-**Important:** this is the initial compatibility bundle, not yet a full reimplementation of every API formerly provided by QSL. Quilt-native APIs will be added as separate, tested modules.
+**Important:** this is a compatibility bundle, not a full reimplementation of every API formerly provided by QSL. Quilt-native APIs will be added as separate, tested modules.
 
 ## Installation
 
-For the initial Minecraft 1.21.1 build:
+For Minecraft 26.3:
 
-1. Install Quilt Loader for Minecraft 1.21.1.
+1. Install a compatible Quilt Loader (0.31.0-beta.4 or newer).
 2. Put the QAPI JAR in your `mods` folder.
 3. Do **not** also install the standalone Fabric API JAR. QAPI already contains it.
 
@@ -27,8 +28,8 @@ Installing both QAPI and a separate Fabric API copy can create a duplicate `fabr
 ## Development
 
 Requirements:
-- JDK 21
-- Gradle 8.8 or newer compatible Gradle 8.x
+- JDK 25
+- Gradle 9.2.1 or newer
 
 Build:
 
@@ -48,9 +49,8 @@ The build also runs the QAPI core unit tests.
 
 | Minecraft | Status |
 |---|---|
-| 1.21.1 | Initial development target |
-| Other 1.21.x versions | Not yet built or tested |
-| 26.1+ | Not yet built or tested |
+| 26.3 | Current development target |
+| Other Minecraft versions | Not yet built or tested |
 
 Each Minecraft version needs a matching Fabric API artifact and a separate successful build/test run before it is advertised as supported.
 
