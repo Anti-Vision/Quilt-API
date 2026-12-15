@@ -18,8 +18,11 @@ java {
 }
 
 configurations {
-    // Fabric API is nested as a mod, not unpacked or shaded into QAPI.
-    nestedMods
+    // The aggregate Fabric API JAR already contains its own nested modules.
+    // Avoid copying its Maven transitive modules a second time.
+    nestedMods {
+        transitive = false
+    }
 }
 
 dependencies {
