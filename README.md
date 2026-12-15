@@ -40,7 +40,7 @@ gradle build
 The distributable JAR is created at:
 
 ```
-qapi-core/build/libs/quilt-api-0.1.0-SNAPSHOT.jar
+qapi-core/build/libs/quilt-api-1.0.0.jar
 ```
 
 The build also runs the QAPI core unit tests.
@@ -49,7 +49,7 @@ The build also runs the QAPI core unit tests.
 
 | Minecraft | Status |
 |---|---|
-| 26.3 | Current development target |
+| 26.3 | Current release (1.0.0) |
 | Other Minecraft versions | Not yet built or tested |
 
 Each Minecraft version needs a matching Fabric API artifact and a separate successful build/test run before it is advertised as supported.
