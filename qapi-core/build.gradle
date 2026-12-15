@@ -2,15 +2,16 @@ plugins {
     id "java-library"
 }
 
+def javaVersion = rootProject.providers.gradleProperty("java_version").get().toInteger()
+def fabricApiVersion = rootProject.providers.gradleProperty("fabric_api_version").get()
+
 base {
     archivesName = "quilt-api"
 }
 
 java {
     toolchain {
-        languageVersion = JavaLanguageVersion.of(
-            rootProject.property("java_version").toString().toInteger()
-        )
+        languageVersion = JavaLanguageVersion.of(javaVersion)
     }
     withSourcesJar()
     withJavadocJar()
@@ -22,7 +23,7 @@ configurations {
 }
 
 dependencies {
-    nestedMods "net.fabricmc.fabric-api:fabric-api:${rootProject.property("fabric_api_version")}"
+    nestedMods "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
 
     testImplementation platform("org.junit:junit-bom:5.11.4")
     testImplementation "org.junit.jupiter:junit-jupiter"
@@ -51,7 +52,7 @@ tasks.named("processResources") {
 
 tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
-    options.release = rootProject.property("java_version").toString().toInteger()
+    options.release = javaVersion
 }
 
 tasks.withType(Test).configureEach {
