@@ -6,7 +6,7 @@
     "version": "${version}",
     "metadata": {
       "name": "Quilt API",
-      "description": "A Quilt API bundle with upstream Fabric API compatibility included.",
+      "description": "A Quilt API bundle for Minecraft 26.3 with upstream Fabric API compatibility included.",
       "contact": {
         "homepage": "https://github.com/Anti-Vision/Quilt-API",
         "sources": "https://github.com/Anti-Vision/Quilt-API"
@@ -18,11 +18,11 @@
     "depends": [
       {
         "id": "quilt_loader",
-        "versions": ">=0.26.3"
+        "versions": ">=0.31.0-beta.4"
       },
       {
         "id": "minecraft",
-        "versions": ">=1.21.1 <1.21.2"
+        "versions": "26.3"
       }
     ]
   }
