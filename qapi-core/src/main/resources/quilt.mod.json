@@ -24,6 +24,7 @@
         "id": "minecraft",
         "versions": "26.3"
       }
-    ]
+    ],
+    "intermediate_mappings": "net.fabricmc:intermediary"
   }
 }
