@@ -30,27 +30,42 @@ jobs:
       - name: Build and test
         run: gradle build --no-daemon
 
-      - name: Verify bundled Fabric API
+      - name: Verify QAPI bundle structure
         run: |
           python - <<'PY'
           import io
+          import json
           import zipfile
           from pathlib import Path
 
           jars = list(Path("qapi-core/build/libs").glob("quilt-api-*.jar"))
+          jars = [jar for jar in jars if not jar.name.endswith(("-sources.jar", "-javadoc.jar"))]
           if len(jars) != 1:
-              raise SystemExit(f"Expected one QAPI JAR, found {len(jars)}")
+              raise SystemExit(f"Expected one distributable QAPI JAR, found {len(jars)}")
 
           with zipfile.ZipFile(jars[0]) as qapi:
+              manifest = json.loads(qapi.read("quilt.mod.json"))
+              mod = manifest["quilt_loader"]
+              if mod["id"] != "qapi":
+                  raise SystemExit("Unexpected QAPI mod ID")
               nested_path = "META-INF/jars/fabric-api.jar"
+              if nested_path not in mod.get("jars", []):
+                  raise SystemExit("quilt.mod.json does not declare the nested Fabric API JAR")
               if nested_path not in qapi.namelist():
                   raise SystemExit("Fabric API nested JAR is missing")
-
               nested_bytes = qapi.read(nested_path)
 
           with zipfile.ZipFile(io.BytesIO(nested_bytes)) as fabric_api:
               if "fabric.mod.json" not in fabric_api.namelist():
                   raise SystemExit("Nested artifact is not a Fabric mod JAR")
 
-          print("QAPI contains a valid nested Fabric API mod JAR.")
+          print("QAPI metadata and nested Fabric API JAR verified.")
           PY
+
+      - name: Upload QAPI JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: quilt-api-build
+          path: qapi-core/build/libs/quilt-api-0.1.0-SNAPSHOT.jar
+          if-no-files-found: error
+          retention-days: 14
