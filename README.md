@@ -1,67 +1,68 @@
 # Quilt API (QAPI)
 
-**A modern API foundation for Quilt-based Minecraft mods.**
+**One Quilt library download, with Fabric API compatibility included.**
 
-Quilt API is a community-maintained library project intended to make mod development on Quilt straightforward. It provides a Quilt-focused project identity and a modular place for shared APIs, while supporting the established Fabric API ecosystem.
+Quilt API is a community-maintained library bundle for Quilt. The first release target packages the upstream Fabric API distribution as a nested mod JAR, so players can install QAPI without separately downloading Fabric API.
 
-> **Development status:** Early scaffolding. This repository does not yet provide replacement implementations for QSL or Fabric API modules.
+## What this first build does
 
-## Goals
+- Provides a Quilt mod with the ID `qapi`.
+- Nests the upstream Fabric API aggregate JAR inside the QAPI distribution.
+- Lets Quilt Loader discover Fabric API and its own nested modules through the standard nested-mod mechanism.
+- Keeps upstream Fabric API unmodified instead of copying or relocating its classes.
+- Establishes a Java/Gradle project and a test/CI baseline for future Quilt-native APIs.
 
-- Support Quilt Loader as a first-class platform.
-- Interoperate with Fabric API, including Fabric API modules required by dependent mods.
-- Add Quilt-focused APIs where they provide genuine value.
-- Keep modules independently maintainable and documented.
-- Publish reproducible builds with explicit Minecraft and loader compatibility.
+**Important:** this is the initial compatibility bundle, not yet a full reimplementation of every API formerly provided by QSL. Quilt-native APIs will be added as separate, tested modules.
 
-## Compatibility approach
+## Installation
 
-Quilt API does **not** bundle, relocate, or silently duplicate Fabric API. Mods that use Fabric API should continue to declare the appropriate Fabric API modules as dependencies. Quilt API will add Quilt-specific functionality alongside that ecosystem and document any overlap clearly.
+For the initial Minecraft 1.21.1 build:
 
-This avoids class conflicts and makes it clear which project provides each API.
+1. Install Quilt Loader for Minecraft 1.21.1.
+2. Put the QAPI JAR in your `mods` folder.
+3. Do **not** also install the standalone Fabric API JAR. QAPI already contains it.
 
-## Repository layout
+Installing both QAPI and a separate Fabric API copy can create a duplicate `fabric-api` mod ID.
 
-The project is being organised as a Gradle multi-project build:
-
-- `qapi-core`: shared metadata and common utilities.
-- `qapi-`* modules: focused APIs added as they become implemented and tested.
-
-The initial source tree is intentionally small. Modules will only be advertised as available once they have real implementations and automated tests.
-
-## Building
+## Development
 
 Requirements:
-- JDK 21 for the initial Minecraft 1.21.x development baseline.
-- Git.
+- JDK 21
+- Gradle 8.8 or newer compatible Gradle 8.x
 
-Run:
+Build:
 
 ```bash
-./gradlew build
+gradle build
 ```
 
-On Windows:
+The distributable JAR is created at:
 
-```powershell
-.\gradlew.bat build
+```
+qapi-core/build/libs/quilt-api-0.1.0-SNAPSHOT.jar
 ```
 
-The Gradle wrapper will be added with the first build-tooling commit.
+The build also runs the QAPI core unit tests.
 
-## Supported versions
+## Version support
 
 | Minecraft | Status |
 |---|---|
-| 1.21.x | Planned initial development baseline |
-| 26.x | Future compatibility target; requires its own toolchain and dependency validation |
+| 1.21.1 | Initial development target |
+| Other 1.21.x versions | Not yet built or tested |
+| 26.1+ | Not yet built or tested |
 
-A version is supported only when its build and test workflow passes.
+Each Minecraft version needs a matching Fabric API artifact and a separate successful build/test run before it is advertised as supported.
+
+## Project structure
+
+- `qapi-core`: QAPI metadata, shared identity, and the distributable nested-Fabric-API bundle.
+- Future `qapi-*` modules: Quilt-native APIs, added as independent modules when implemented.
+
+## Licensing
+
+QAPI's original code is MIT-licensed. The nested Fabric API JAR remains an upstream, unmodified third-party artifact under its own Apache-2.0 license. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
 ## Contributing
 
-Contributions should include tests and documentation for public API changes. Keep modules small, avoid depending on implementation details of other mods, and discuss breaking API changes before merging.
-
-## License
-
-This project is distributed under the MIT License. See [LICENSE](LICENSE).
+Contributions should include tests and documentation for public API changes. Compatibility claims must be backed by successful builds and runtime tests on the stated Minecraft and Quilt Loader versions.
