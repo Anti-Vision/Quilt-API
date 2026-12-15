@@ -2,21 +2,58 @@ plugins {
     id "java-library"
 }
 
+base {
+    archivesName = "quilt-api"
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(
-            providers.gradleProperty("java_version").get().toInteger()
+            rootProject.property("java_version").toString().toInteger()
         )
     }
     withSourcesJar()
     withJavadocJar()
 }
 
-tasks.withType(JavaCompile).configureEach {
-    options.encoding = "UTF-8"
-    options.release = providers.gradleProperty("java_version").get().toInteger()
+configurations {
+    // Fabric API is nested as a mod, not unpacked or shaded into QAPI.
+    nestedMods
 }
 
-tasks.withType(Javadoc).configureEach {
+dependencies {
+    nestedMods "net.fabricmc.fabric-api:fabric-api:${rootProject.property("fabric_api_version")}"
+
+    testImplementation platform("org.junit:junit-bom:5.11.4")
+    testImplementation "org.junit.jupiter:junit-jupiter"
+}
+
+tasks.register("prepareNestedMods", Copy) {
+    from(configurations.nestedMods) {
+        rename { "fabric-api.jar" }
+    }
+    into(layout.buildDirectory.dir("generated/nestedMods"))
+}
+
+tasks.named("jar", Jar) {
+    dependsOn(tasks.named("prepareNestedMods"))
+    from(layout.buildDirectory.dir("generated/nestedMods")) {
+        into "META-INF/jars"
+    }
+}
+
+tasks.named("processResources") {
+    inputs.property "version", project.version
+    filesMatching("quilt.mod.json") {
+        expand "version": project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
     options.encoding = "UTF-8"
+    options.release = rootProject.property("java_version").toString().toInteger()
+}
+
+tasks.withType(Test).configureEach {
+    useJUnitPlatform()
 }
