@@ -1,0 +1,29 @@
+{
+  "schema_version": 1,
+  "quilt_loader": {
+    "group": "dev.antivision",
+    "id": "qapi",
+    "version": "${version}",
+    "metadata": {
+      "name": "Quilt API",
+      "description": "A Quilt API bundle with upstream Fabric API compatibility included.",
+      "contact": {
+        "homepage": "https://github.com/Anti-Vision/Quilt-API",
+        "sources": "https://github.com/Anti-Vision/Quilt-API"
+      }
+    },
+    "jars": [
+      "META-INF/jars/fabric-api.jar"
+    ],
+    "depends": [
+      {
+        "id": "quilt_loader",
+        "versions": ">=0.26.3"
+      },
+      {
+        "id": "minecraft",
+        "versions": "1.21.1"
+      }
+    ]
+  }
+}
