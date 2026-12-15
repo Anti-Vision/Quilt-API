@@ -1,0 +1,16 @@
+plugins {
+    id "base"
+}
+
+allprojects {
+    group = "dev.antivision.qapi"
+    version = providers.gradleProperty("qapi_version").getOrElse("0.1.0-SNAPSHOT")
+}
+
+tasks.register("printProjectInfo") {
+    group = "help"
+    description = "Prints Quilt API project coordinates."
+    doLast {
+        println "Quilt API: ${project.group}:quilt-api:${project.version}"
+    }
+}
