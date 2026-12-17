@@ -45,7 +45,7 @@ tasks.register("prepareNestedMods", Sync) {
     doFirst {
         def builtJars = fileTree(fabricApiBuildDir) {
             include "fabric-api-*.jar"
-            exclude "*-sources.jar", "*-javadoc.jar"
+            exclude "*-sources.jar", "*-javadoc.jar", "*-fatjavadoc.jar", "*-testmod.jar"
         }.files
 
         if (builtJars.size() != 1) {
