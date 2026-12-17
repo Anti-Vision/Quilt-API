@@ -11,6 +11,10 @@ base {
     archivesName = "quilt-api"
 }
 
+dependencies {
+    testImplementation "org.junit.jupiter:junit-jupiter:5.12.2"
+}
+
 java {
     toolchain {
         languageVersion = JavaLanguageVersion.of(javaVersion)
