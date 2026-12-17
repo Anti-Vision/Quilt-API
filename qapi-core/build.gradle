@@ -3,7 +3,9 @@ plugins {
 }
 
 def javaVersion = rootProject.providers.gradleProperty("java_version").get().toInteger()
-def fabricApiVersion = rootProject.providers.gradleProperty("fabric_api_version").get()
+def fabricApiDir = rootProject.file("fabric-api")
+def fabricApiBuildDir = new File(fabricApiDir, "build/libs")
+def windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("windows")
 
 base {
     archivesName = "quilt-api"
@@ -17,34 +19,48 @@ java {
     withJavadocJar()
 }
 
-configurations {
-    // The aggregate Fabric API JAR already contains its own nested modules.
-    // Avoid copying its Maven transitive modules a second time.
-    nestedMods {
-        transitive = false
+tasks.register("prepareFabricApiSource", Exec) {
+    group = "build setup"
+    description = "Initializes the pinned Fabric API 26.3 source submodule."
+    workingDir = rootProject.projectDir
+    commandLine "git", "submodule", "update", "--init", "--recursive", "fabric-api"
+}
+
+tasks.register("buildFabricApiFromSource", Exec) {
+    group = "build"
+    description = "Compiles Fabric API 26.3 from its checked-out source code."
+    dependsOn tasks.named("prepareFabricApiSource")
+    workingDir = fabricApiDir
+
+    if (windows) {
+        commandLine "cmd", "/c", "gradlew.bat", "build", "-x", "test"
+    } else {
+        commandLine "./gradlew", "build", "-x", "test"
     }
 }
 
-dependencies {
-    nestedMods "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+tasks.register("prepareNestedMods", Sync) {
+    dependsOn tasks.named("buildFabricApiFromSource")
 
-    testImplementation platform("org.junit:junit-bom:5.11.4")
-    testImplementation "org.junit.jupiter:junit-jupiter"
-    testRuntimeOnly "org.junit.platform:junit-platform-launcher"
-}
-
-tasks.register("prepareNestedMods", Copy) {
-    from(configurations.nestedMods) {
+    from(fileTree(fabricApiBuildDir) {
+        include "fabric-api-*.jar"
+        exclude "*-sources.jar", "*-javadoc.jar"
+    }) {
         rename { "fabric-api.jar" }
     }
-    into(layout.buildDirectory.dir("generated/nestedMods"))
+    from(new File(fabricApiDir, "LICENSE")) {
+        into "META-INF/licenses"
+        rename { "FABRIC-API-APACHE-2.0.txt" }
+    }
+    from(new File(fabricApiDir, "HEADER")) {
+        into "META-INF/licenses"
+    }
+    into layout.buildDirectory.dir("generated/nestedMods")
 }
 
 tasks.named("jar", Jar) {
-    dependsOn(tasks.named("prepareNestedMods"))
-    from(layout.buildDirectory.dir("generated/nestedMods")) {
-        into "META-INF/jars"
-    }
+    dependsOn tasks.named("prepareNestedMods")
+    from(layout.buildDirectory.dir("generated/nestedMods"))
 }
 
 tasks.named("processResources") {

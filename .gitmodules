@@ -1,0 +1,4 @@
+[submodule "fabric-api"]
+	path = fabric-api
+	url = https://github.com/FabricMC/fabric-api.git
+	branch = 26.3
