@@ -33,18 +33,33 @@ tasks.register("buildFabricApiFromSource", Exec) {
     workingDir = fabricApiDir
 
     if (windows) {
-        commandLine "cmd", "/c", "gradlew.bat", "build", "-x", "test"
+        commandLine "cmd", "/c", "gradlew.bat", "build"
     } else {
-        commandLine "./gradlew", "build", "-x", "test"
+        commandLine "./gradlew", "build"
     }
 }
 
 tasks.register("prepareNestedMods", Sync) {
     dependsOn tasks.named("buildFabricApiFromSource")
 
-    from(fileTree(fabricApiBuildDir) {
-        include "fabric-api-*.jar"
-        exclude "*-sources.jar", "*-javadoc.jar"
+    doFirst {
+        def builtJars = fileTree(fabricApiBuildDir) {
+            include "fabric-api-*.jar"
+            exclude "*-sources.jar", "*-javadoc.jar"
+        }.files
+
+        if (builtJars.size() != 1) {
+            throw new GradleException(
+                "Expected exactly one source-built Fabric API JAR in ${fabricApiBuildDir}, found ${builtJars.size()}: ${builtJars}"
+            )
+        }
+    }
+
+    from({
+        fileTree(fabricApiBuildDir) {
+            include "fabric-api-*.jar"
+            exclude "*-sources.jar", "*-javadoc.jar"
+        }
     }) {
         rename { "fabric-api.jar" }
     }
