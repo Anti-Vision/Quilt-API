@@ -58,9 +58,10 @@ tasks.register("prepareNestedMods", Sync) {
     from({
         fileTree(fabricApiBuildDir) {
             include "fabric-api-*.jar"
-            exclude "*-sources.jar", "*-javadoc.jar"
+            exclude "*-sources.jar", "*-javadoc.jar", "*-fatjavadoc.jar", "*-testmod.jar"
         }
     }) {
+        into "META-INF/jars"
         rename { "fabric-api.jar" }
     }
     from(new File(fabricApiDir, "LICENSE")) {
