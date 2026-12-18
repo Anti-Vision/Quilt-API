@@ -38,7 +38,7 @@ tasks.register("buildFabricApiFromSource", Exec) {
     workingDir = fabricApiDir
     doFirst {
         def python = windows ? "python" : "python3"
-        exec {
+        project.exec {
             workingDir rootProject.projectDir
             commandLine python, "scripts/configure_fabric_mixins.py", fabricApiDir.absolutePath
         }
