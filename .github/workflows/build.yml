@@ -36,10 +36,9 @@ jobs:
       - name: Build and test
         run: gradle build --no-daemon
 
-      - name: Verify QAPI bundle structure
+      - name: Verify flattened QAPI bundle
         run: |
           python - <<'PY'
-          import io
           import json
           import zipfile
           from pathlib import Path
@@ -51,28 +50,42 @@ jobs:
 
           with zipfile.ZipFile(jars[0]) as qapi:
               names = qapi.namelist()
-              print("QAPI archive entries:", names)
+              if any(name.lower().endswith(".jar") for name in names):
+                  raise SystemExit("QAPI still contains a nested JAR")
               manifest = json.loads(qapi.read("quilt.mod.json"))
               mod = manifest["quilt_loader"]
               if mod["id"] != "qapi":
                   raise SystemExit("Unexpected QAPI mod ID")
-              if mod["depends"][-1]["versions"] != "26.3":
+              if not any(d.get("id") == "minecraft" and d.get("versions") == "26.3" for d in mod["depends"]):
                   raise SystemExit("QAPI is not restricted to Minecraft 26.3")
-              nested_path = "META-INF/jars/fabric-api.jar"
-              if nested_path not in mod.get("jars", []):
-                  raise SystemExit("quilt.mod.json does not declare the nested Fabric API JAR")
-              if nested_path not in names:
-                  raise SystemExit(f"Fabric API nested JAR is missing. Archive entries: {names}")
-              nested_bytes = qapi.read(nested_path)
+              provided = set(mod.get("provides", []))
+              if len(provided) != 45:
+                  raise SystemExit(f"Expected 45 provided Fabric API module IDs, found {len(provided)}")
+              mixins = manifest.get("mixin", [])
+              wideners = manifest.get("access_widener", [])
+              if len(mixins) != 42:
+                  raise SystemExit(f"Expected 42 mixin configs, found {len(mixins)}")
+              if len(wideners) != 34:
+                  raise SystemExit(f"Expected 34 class tweaker files, found {len(wideners)}")
+              for item in mixins:
+                  path = item if isinstance(item, str) else item["config"]
+                  if path not in names:
+                      raise SystemExit(f"Missing mixin config: {path}")
+              for path in wideners:
+                  if path not in names:
+                      raise SystemExit(f"Missing class tweaker: {path}")
+              class_count = sum(name.endswith(".class") for name in names)
+              if class_count < 1000:
+                  raise SystemExit(f"Unexpectedly low class count: {class_count}")
+              for license_path in (
+                  "META-INF/licenses/QAPI-MIT.txt",
+                  "META-INF/licenses/FABRIC-API-APACHE-2.0.txt",
+                  "META-INF/licenses/FABRIC-API-HEADER.txt",
+              ):
+                  if license_path not in names:
+                      raise SystemExit(f"Missing license notice: {license_path}")
 
-          with zipfile.ZipFile(io.BytesIO(nested_bytes)) as fabric_api:
-              if "fabric.mod.json" not in fabric_api.namelist():
-                  raise SystemExit("Nested artifact is not a Fabric mod JAR")
-              fabric_meta = json.loads(fabric_api.read("fabric.mod.json"))
-              if fabric_meta.get("version") != "0.169.4+26.3":
-                  raise SystemExit(f"Nested Fabric API version mismatch: {fabric_meta.get('version')}")
-
-          print("QAPI 26.3 metadata and nested Fabric API JAR verified.")
+          print(f"Flattened QAPI verified: {class_count} classes, {len(provided)} API modules, {len(mixins)} mixins, {len(wideners)} class tweakers.")
           PY
 
       - name: Upload QAPI JAR
