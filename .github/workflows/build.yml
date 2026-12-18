@@ -59,8 +59,10 @@ jobs:
               if not any(d.get("id") == "minecraft" and d.get("versions") == "26.3" for d in mod["depends"]):
                   raise SystemExit("QAPI is not restricted to Minecraft 26.3")
               provided = set(mod.get("provides", []))
-              if len(provided) != 45:
-                  raise SystemExit(f"Expected 45 provided Fabric API module IDs, found {len(provided)}")
+              if len(provided) != 46:
+                  raise SystemExit(f"Expected 46 provided Fabric API IDs (45 modules plus fabric-api), found {len(provided)}")
+              if "fabric-api" not in provided:
+                  raise SystemExit("QAPI does not provide the fabric-api compatibility ID")
               mixins = manifest.get("mixin", [])
               wideners = manifest.get("access_widener", [])
               if not mixins:
