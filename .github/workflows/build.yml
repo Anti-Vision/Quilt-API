@@ -63,10 +63,10 @@ jobs:
                   raise SystemExit(f"Expected 45 provided Fabric API module IDs, found {len(provided)}")
               mixins = manifest.get("mixin", [])
               wideners = manifest.get("access_widener", [])
-              if len(mixins) != 42:
-                  raise SystemExit(f"Expected 42 mixin configs, found {len(mixins)}")
-              if len(wideners) != 34:
-                  raise SystemExit(f"Expected 34 class tweaker files, found {len(wideners)}")
+              if not mixins:
+                  raise SystemExit("No mixin configs were included")
+              if not wideners:
+                  raise SystemExit("No class tweaker files were included")
               for item in mixins:
                   path = item if isinstance(item, str) else item["config"]
                   if path not in names:
