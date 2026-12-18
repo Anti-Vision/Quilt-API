@@ -1,16 +1,17 @@
 package dev.antivision.qapi.core;
 
 /**
- * Stable project identity for Quilt API.
+ * Identifies the QAPI distribution.
  *
- * <p>The initial distribution uses Quilt mod metadata to load upstream
- * Fabric API as a nested mod. This class intentionally has no direct
- * Minecraft or loader implementation dependencies.</p>
+ * <p>Compatibility is provided by the generated Quilt metadata and the
+ * flattened upstream Fabric API modules. This class has no loader or
+ * Minecraft runtime dependencies.</p>
  */
 public final class Qapi {
     public static final String MOD_ID = "qapi";
     public static final String NAME = "Quilt API";
 
     private Qapi() {
+        // Utility class.
     }
 }
