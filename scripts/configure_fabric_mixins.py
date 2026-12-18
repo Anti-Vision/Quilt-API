@@ -25,6 +25,11 @@ for module in sorted(p for p in root.iterdir() if p.is_dir()):
         f'        defaultRefmapName = "{module.name}-refmap.json"\n'
         "    }\n"
         "}\n"
+        "\ndependencies {\n"
+        '    annotationProcessor "net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7"\n'
+        '    if (project.configurations.findByName("clientAnnotationProcessor") != null) add("clientAnnotationProcessor", "net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7")\n'
+        '    if (project.configurations.findByName("mixinConfigAnnotationProcessor") != null) add("mixinConfigAnnotationProcessor", "net.fabricmc:sponge-mixin:0.17.3+mixin.0.8.7")\n'
+        "}\n"
     )
     build_file.write_text(text.rstrip() + block, encoding="utf-8")
     patched.append(module.name)
