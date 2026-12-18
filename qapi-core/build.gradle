@@ -4,8 +4,8 @@ plugins {
 
 def javaVersion = rootProject.providers.gradleProperty("java_version").get().toInteger()
 def fabricApiDir = rootProject.file("fabric-api")
-def fabricApiBuildDir = new File(fabricApiDir, "build/libs")
 def windows = System.getProperty("os.name").toLowerCase(Locale.ROOT).contains("windows")
+def mergedFabricApiDir = layout.buildDirectory.dir("generated/mergedFabricApi")
 
 base {
     archivesName = "quilt-api"
@@ -44,51 +44,29 @@ tasks.register("buildFabricApiFromSource", Exec) {
     }
 }
 
-tasks.register("prepareNestedMods", Sync) {
+tasks.register("flattenFabricApi", Exec) {
+    group = "build"
+    description = "Flattens the source-built Fabric API modules into the QAPI JAR."
     dependsOn tasks.named("buildFabricApiFromSource")
+    workingDir = rootProject.projectDir
 
-    doFirst {
-        def builtJars = fileTree(fabricApiBuildDir) {
-            include "fabric-api-*.jar"
-            exclude "*-sources.jar", "*-javadoc.jar", "*-fatjavadoc.jar", "*-testmod.jar"
-        }.files
-
-        if (builtJars.size() != 1) {
-            throw new GradleException(
-                "Expected exactly one source-built Fabric API JAR in ${fabricApiBuildDir}, found ${builtJars.size()}: ${builtJars}"
-            )
-        }
-    }
-
-    from({
-        fileTree(fabricApiBuildDir) {
-            include "fabric-api-*.jar"
-            exclude "*-sources.jar", "*-javadoc.jar", "*-fatjavadoc.jar", "*-testmod.jar"
-        }
-    }) {
-        into "META-INF/jars"
-        rename { "fabric-api.jar" }
-    }
-    from(new File(fabricApiDir, "LICENSE")) {
-        into "META-INF/licenses"
-        rename { "FABRIC-API-APACHE-2.0.txt" }
-    }
-    from(new File(fabricApiDir, "HEADER")) {
-        into "META-INF/licenses"
-    }
-    into layout.buildDirectory.dir("generated/nestedMods")
-}
-
-tasks.named("jar", Jar) {
-    dependsOn tasks.named("prepareNestedMods")
-    from(layout.buildDirectory.dir("generated/nestedMods"))
+    def python = windows ? "python" : "python3"
+    commandLine python,
+        "scripts/merge_fabric_api.py",
+        "--fabric-api-dir", fabricApiDir.absolutePath,
+        "--output-dir", mergedFabricApiDir.get().asFile.absolutePath,
+        "--qapi-version", project.version.toString(),
+        "--minecraft-version", rootProject.providers.gradleProperty("minecraft_version").get()
 }
 
 tasks.named("processResources") {
     inputs.property "version", project.version
-    filesMatching("quilt.mod.json") {
-        expand "version": project.version
-    }
+    exclude "quilt.mod.json"
+}
+
+tasks.named("jar", Jar) {
+    dependsOn tasks.named("flattenFabricApi")
+    from(mergedFabricApiDir)
 }
 
 tasks.withType(JavaCompile).configureEach {
