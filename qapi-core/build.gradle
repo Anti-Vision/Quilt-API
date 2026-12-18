@@ -31,18 +31,20 @@ tasks.register("prepareFabricApiSource", Exec) {
     commandLine "git", "submodule", "update", "--init", "--recursive", "fabric-api"
 }
 
+tasks.register("configureFabricApiMixins", Exec) {
+    group = "build setup"
+    description = "Enables Loom Mixin refmap generation in Fabric API modules."
+    dependsOn tasks.named("prepareFabricApiSource")
+    workingDir = rootProject.projectDir
+    def python = windows ? "python" : "python3"
+    commandLine python, "scripts/configure_fabric_mixins.py", fabricApiDir.absolutePath
+}
+
 tasks.register("buildFabricApiFromSource", Exec) {
     group = "build"
     description = "Compiles Fabric API 26.3 from its checked-out source code."
-    dependsOn tasks.named("prepareFabricApiSource")
+    dependsOn tasks.named("configureFabricApiMixins")
     workingDir = fabricApiDir
-    doFirst {
-        def python = windows ? "python" : "python3"
-        project.exec {
-            workingDir rootProject.projectDir
-            commandLine python, "scripts/configure_fabric_mixins.py", fabricApiDir.absolutePath
-        }
-    }
 
     if (windows) {
         commandLine "cmd", "/c", "gradlew.bat", "build"
