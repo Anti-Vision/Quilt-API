@@ -52,6 +52,7 @@ def main():
     access_wideners = []
     entrypoints = defaultdict(list)
     language_adapters = {}
+    mixin_owners = {}
 
     def add_file(name, data, source):
         if not safe_name(name):
@@ -96,6 +97,9 @@ def main():
                 for key, values in meta.get("entrypoints", {}).items():
                     entrypoints[key].extend(normalize_entries(values))
                 for mixin in normalize_entries(meta.get("mixins")):
+                    config = mixin.get("config") if isinstance(mixin, dict) else mixin
+                    if config:
+                        mixin_owners[config] = module_id
                     if mixin not in mixins:
                         mixins.append(mixin)
                 widener = meta.get("accessWidener")
@@ -105,6 +109,38 @@ def main():
                     if key in language_adapters and language_adapters[key] != value:
                         raise SystemExit(f"Conflicting language adapter definition: {key}")
                     language_adapters[key] = value
+
+    # Loom's annotation processor emits refmaps in module build outputs. The
+    # aggregate's nested module jars do not consistently carry those files.
+    refmaps = {}
+    for refmap_path in args.fabric_api_dir.glob("*/build/**/*.json"):
+        if "refmap" not in refmap_path.name.lower():
+            continue
+        data = refmap_path.read_bytes()
+        if not data.strip():
+            continue
+        refmaps[refmap_path.name] = data
+
+    for config, module_id in mixin_owners.items():
+        config_path = Path(config)
+        stem = module_id + "-refmap.json"
+        candidates = [stem, config_path.stem.replace(".mixins", "") + "-refmap.json"]
+        selected = next((name for name in candidates if name in refmaps), None)
+        if selected is None:
+            # Search for a generated refmap within this module's own build tree.
+            module_dir = args.fabric_api_dir / module_id
+            local = next((p for p in module_dir.glob("build/**/*.json") if "refmap" in p.name.lower() and p.read_bytes().strip()), None)
+            if local is not None:
+                selected = local.name
+                refmaps[selected] = local.read_bytes()
+        if selected is None:
+            continue
+        refmap_target = selected
+        files[refmap_target] = refmaps[selected]
+        if config in files:
+            mixin_json = json.loads(files[config].decode("utf-8"))
+            mixin_json["refmap"] = refmap_target
+            files[config] = (json.dumps(mixin_json, indent=2) + "\n").encode("utf-8")
 
     for name, chunks in services.items():
         lines = []
@@ -165,7 +201,7 @@ def main():
 
     print(f"Flattened {len(module_ids)} Fabric API modules from {aggregate_path.name}")
     print(f"Provided IDs: {', '.join(provided_ids)}")
-    print(f"Copied {sum(name.endswith('.class') for name in files)} class files and {len(files)} unique resources")
+    print(f"Copied {sum(name.endswith('.class') for name in files)} class files, {len(files)} resources, and {len(refmaps)} refmaps")
     print(f"Registered {len(mixins)} mixin configs, {len(access_wideners)} class tweakers, and {sum(map(len, entrypoints.values()))} entrypoints")
     print(f"Output: {output}")
 
