@@ -121,6 +121,7 @@ def main():
             continue
         refmaps[refmap_path.name] = data
 
+    missing_refmaps = []
     for config, module_id in mixin_owners.items():
         config_path = Path(config)
         stem = module_id + "-refmap.json"
@@ -134,6 +135,7 @@ def main():
                 selected = local.name
                 refmaps[selected] = local.read_bytes()
         if selected is None:
+            missing_refmaps.append(f"{module_id}: {config}")
             continue
         refmap_target = selected
         files[refmap_target] = refmaps[selected]
@@ -141,6 +143,9 @@ def main():
             mixin_json = json.loads(files[config].decode("utf-8"))
             mixin_json["refmap"] = refmap_target
             files[config] = (json.dumps(mixin_json, indent=2) + "\n").encode("utf-8")
+
+    if missing_refmaps:
+        raise SystemExit("Missing generated Mixin refmaps for: " + ", ".join(missing_refmaps))
 
     for name, chunks in services.items():
         lines = []
