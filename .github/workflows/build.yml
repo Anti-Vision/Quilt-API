@@ -19,6 +19,9 @@ jobs:
           submodules: recursive
           fetch-depth: 0
 
+      - name: Set Fabric API source branch metadata
+        run: git -C fabric-api checkout -B 26.3
+
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
