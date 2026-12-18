@@ -15,6 +15,8 @@ jobs:
     steps:
       - name: Check out source
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -44,6 +46,8 @@ jobs:
               raise SystemExit(f"Expected one distributable QAPI JAR, found {len(jars)}")
 
           with zipfile.ZipFile(jars[0]) as qapi:
+              names = qapi.namelist()
+              print("QAPI archive entries:", names)
               manifest = json.loads(qapi.read("quilt.mod.json"))
               mod = manifest["quilt_loader"]
               if mod["id"] != "qapi":
@@ -53,8 +57,8 @@ jobs:
               nested_path = "META-INF/jars/fabric-api.jar"
               if nested_path not in mod.get("jars", []):
                   raise SystemExit("quilt.mod.json does not declare the nested Fabric API JAR")
-              if nested_path not in qapi.namelist():
-                  raise SystemExit("Fabric API nested JAR is missing")
+              if nested_path not in names:
+                  raise SystemExit(f"Fabric API nested JAR is missing. Archive entries: {names}")
               nested_bytes = qapi.read(nested_path)
 
           with zipfile.ZipFile(io.BytesIO(nested_bytes)) as fabric_api:
@@ -62,7 +66,7 @@ jobs:
                   raise SystemExit("Nested artifact is not a Fabric mod JAR")
               fabric_meta = json.loads(fabric_api.read("fabric.mod.json"))
               if fabric_meta.get("version") != "0.169.4+26.3":
-                  raise SystemExit("Nested Fabric API version does not match Minecraft 26.3")
+                  raise SystemExit(f"Nested Fabric API version mismatch: {fabric_meta.get('version')}")
 
           print("QAPI 26.3 metadata and nested Fabric API JAR verified.")
           PY
