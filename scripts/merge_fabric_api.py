@@ -118,6 +118,14 @@ def main():
                     lines.append(line)
         files[name] = ("\n".join(lines) + "\n").encode("utf-8")
 
+    # Keep both the QAPI license and the upstream Fabric API notices in the distributable.
+    repo_root = Path(__file__).resolve().parent.parent
+    license_dir = output / "META-INF" / "licenses"
+    license_dir.mkdir(parents=True, exist_ok=True)
+    (license_dir / "QAPI-MIT.txt").write_bytes((repo_root / "LICENSE").read_bytes())
+    (license_dir / "FABRIC-API-APACHE-2.0.txt").write_bytes((args.fabric_api_dir / "LICENSE").read_bytes())
+    (license_dir / "FABRIC-API-HEADER.txt").write_bytes((args.fabric_api_dir / "HEADER").read_bytes())
+
     if not module_ids or not mixins or not access_wideners:
         raise SystemExit("Fabric API module metadata is incomplete; refusing to create a flattened mod")
 
