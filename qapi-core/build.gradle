@@ -36,6 +36,13 @@ tasks.register("buildFabricApiFromSource", Exec) {
     description = "Compiles Fabric API 26.3 from its checked-out source code."
     dependsOn tasks.named("prepareFabricApiSource")
     workingDir = fabricApiDir
+    doFirst {
+        def python = windows ? "python" : "python3"
+        exec {
+            workingDir rootProject.projectDir
+            commandLine python, "scripts/configure_fabric_mixins.py", fabricApiDir.absolutePath
+        }
+    }
 
     if (windows) {
         commandLine "cmd", "/c", "gradlew.bat", "build"
