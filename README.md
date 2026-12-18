@@ -1,37 +1,33 @@
-# Quilt API (QAPI)
+<p align="center">
+  <img src="assets/qapi-logo.svg" alt="Quilt API logo" width="220">
+</p>
 
-**Fabric API compatibility for Quilt, built from source.**
+<h1 align="center">Quilt API (QAPI)</h1>
 
-Quilt API is a community-maintained compatibility distribution for Quilt Loader. The Minecraft 26.3 build compiles Fabric API directly from the upstream 26.3 source branch and packages the resulting build output with QAPI's Quilt metadata. It does not download or repackage the published Fabric API aggregate JAR.
+<p align="center"><strong>Fabric API compatibility for Quilt Loader, rebuilt from source.</strong></p>
 
-## What this build does
+QAPI is an independent, community-maintained compatibility distribution. It builds the upstream Fabric API source and combines its modules into one flattened Quilt mod JAR. It is not an official FabricMC or Quilt project.
 
-- Provides a Quilt mod with the ID `qapi`.
-- Targets Minecraft 26.3.
-- Checks out the Fabric API 26.3 source at a pinned commit through a Git submodule.
-- Compiles Fabric API modules locally using the upstream Gradle build.
-- Packages the locally generated Fabric API aggregate output as a nested mod JAR.
-- Preserves upstream Apache-2.0 licensing and attribution notices in the QAPI distribution.
+## Compatibility
 
-**Important:** QAPI currently provides Fabric API compatibility. It is not a full reimplementation of every API formerly provided by QSL. Quilt-native APIs may be added as separate, tested modules.
+| Minecraft | Status |
+|---|---|
+| 26.3 | Build target; runtime testing required |
+| Other versions | Not supported yet |
+
+The release is intended for Quilt Loader 0.31.0-beta.4 or newer and Minecraft 26.3. Compatibility is not guaranteed for every Fabric mod.
 
 ## Installation
 
-For Minecraft 26.3:
-
-1. Install a compatible Quilt Loader (0.31.0-beta.4 or newer).
+1. Install Quilt Loader 0.31.0-beta.4 or newer for Minecraft 26.3.
 2. Put the QAPI JAR in your `mods` folder.
-3. Do **not** also install a separate Fabric API JAR.
+3. Do not install a second Fabric API JAR alongside QAPI.
 
-## Development
+QAPI advertises the Fabric API aggregate ID and the individual module IDs it contains, allowing mods that depend on `fabric-api` or those module IDs to resolve the dependency.
 
-Requirements:
+## Build from source
 
-- JDK 25
-- Git
-- Gradle 9.2.1 or newer
-
-Build from a fresh clone:
+Requirements: JDK 25, Git, and Gradle 9.2.1 or newer.
 
 ```bash
 git clone --recurse-submodules https://github.com/Anti-Vision/Quilt-API.git
@@ -39,35 +35,27 @@ cd Quilt-API
 gradle build
 ```
 
-The Gradle build initializes the source submodule if needed, compiles Fabric API from source, and then packages the generated output into QAPI.
-
-The distributable JAR is created at:
+The build compiles the pinned Fabric API source submodule, flattens its modules into the QAPI output, and runs packaging checks. The distributable is created at:
 
 ```
 qapi-core/build/libs/quilt-api-1.0.0.jar
 ```
 
-The upstream Fabric API source is pinned to a specific commit on its `26.3` branch to keep builds reproducible. To update it, update the submodule pointer intentionally and test the resulting build.
-
-## Version support
-
-| Minecraft | Status |
-|---|---|
-| 26.3 | Current target |
-| Other Minecraft versions | Not yet built or tested |
-
-Each Minecraft version needs its matching Fabric API source branch and a successful build and runtime test before it is advertised as supported.
+The upstream source revision is pinned by the Git submodule pointer. Update it deliberately and run build plus in-game tests before changing the supported version.
 
 ## Project structure
 
-- `qapi-core`: QAPI metadata and source-build packaging.
-- `fabric-api`: Pinned upstream Fabric API source submodule.
-- Future `qapi-*` modules: Quilt-native APIs, added as independent modules when implemented.
+- `qapi-core`: QAPI identity, metadata, and packaging.
+- `fabric-api`: upstream Fabric API source, included as a Git submodule.
+- `scripts/configure_fabric_mixins.py`: applies the Minecraft 26.3-specific Loom mixin configuration.
+- `scripts/merge_fabric_api.py`: validates and flattens the built module output.
 
-## Licensing
+## Licensing and attribution
 
-QAPI's original code is MIT-licensed. Fabric API source is licensed under Apache License 2.0. Its license and upstream header are retained in the QAPI JAR under `META-INF/licenses`. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+QAPI's original code is MIT-licensed. The bundled upstream Fabric API code remains Apache-2.0-licensed. Its upstream license and header are retained in the distributed JAR. See [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
 
-## Contributing
+Fabric API is maintained by its respective contributors. QAPI does not claim ownership of that code or imply endorsement by FabricMC or QuiltMC. Please review the third-party notices before redistributing modified builds.
 
-Contributions should include tests and documentation for public API changes. Compatibility claims must be backed by successful builds and runtime tests on the stated Minecraft and Quilt Loader versions.
+## Reporting compatibility
+
+Please include the Minecraft version, Quilt Loader version, QAPI version, affected mod, and full crash log. Build success alone does not establish runtime compatibility.
