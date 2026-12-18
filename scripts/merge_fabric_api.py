@@ -4,6 +4,7 @@
 import argparse
 import io
 import json
+import zipfile
 from collections import defaultdict
 from pathlib import Path
 
