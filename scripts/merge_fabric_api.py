@@ -110,43 +110,6 @@ def main():
                         raise SystemExit(f"Conflicting language adapter definition: {key}")
                     language_adapters[key] = value
 
-    # Loom's annotation processor emits refmaps in module build outputs. The
-    # aggregate's nested module jars do not consistently carry those files.
-    refmaps = {}
-    for refmap_path in args.fabric_api_dir.glob("*/build/**/*.json"):
-        if "refmap" not in refmap_path.name.lower():
-            continue
-        data = refmap_path.read_bytes()
-        if not data.strip():
-            continue
-        refmaps[refmap_path.name] = data
-
-    missing_refmaps = []
-    for config, module_id in mixin_owners.items():
-        config_path = Path(config)
-        stem = module_id + "-refmap.json"
-        candidates = [stem, config_path.stem.replace(".mixins", "") + "-refmap.json"]
-        selected = next((name for name in candidates if name in refmaps), None)
-        if selected is None:
-            # Search for a generated refmap within this module's own build tree.
-            module_dir = args.fabric_api_dir / module_id
-            local = next((p for p in module_dir.glob("build/**/*.json") if "refmap" in p.name.lower() and p.read_bytes().strip()), None)
-            if local is not None:
-                selected = local.name
-                refmaps[selected] = local.read_bytes()
-        if selected is None:
-            missing_refmaps.append(f"{module_id}: {config}")
-            continue
-        refmap_target = selected
-        files[refmap_target] = refmaps[selected]
-        if config in files:
-            mixin_json = json.loads(files[config].decode("utf-8"))
-            mixin_json["refmap"] = refmap_target
-            files[config] = (json.dumps(mixin_json, indent=2) + "\n").encode("utf-8")
-
-    if missing_refmaps:
-        raise SystemExit("Missing generated Mixin refmaps for: " + ", ".join(missing_refmaps))
-
     for name, chunks in services.items():
         lines = []
         for chunk in chunks:
@@ -206,7 +169,7 @@ def main():
 
     print(f"Flattened {len(module_ids)} Fabric API modules from {aggregate_path.name}")
     print(f"Provided IDs: {', '.join(provided_ids)}")
-    print(f"Copied {sum(name.endswith('.class') for name in files)} class files, {len(files)} resources, and {len(refmaps)} refmaps")
+    print(f"Copied {sum(name.endswith('.class') for name in files)} class files, {len(files)} resources, and 0 legacy refmaps (Loom remaps mixins in-place)")
     print(f"Registered {len(mixins)} mixin configs, {len(access_wideners)} class tweakers, and {sum(map(len, entrypoints.values()))} entrypoints")
     print(f"Output: {output}")
 
