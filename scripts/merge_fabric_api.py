@@ -4,8 +4,6 @@
 import argparse
 import io
 import json
-import re
-import zipfile
 from collections import defaultdict
 from pathlib import Path
 
@@ -53,7 +51,6 @@ def main():
     access_wideners = []
     entrypoints = defaultdict(list)
     language_adapters = {}
-    module_jars = []
 
     def add_file(name, data, source):
         if not safe_name(name):
@@ -75,6 +72,7 @@ def main():
 
     with zipfile.ZipFile(aggregate_path) as aggregate:
         aggregate_meta = json.loads(aggregate.read("fabric.mod.json"))
+        aggregate_id = aggregate_meta["id"]
         for info in aggregate.infolist():
             if info.is_dir() or info.filename.startswith("META-INF/jars/"):
                 continue
@@ -88,7 +86,6 @@ def main():
                 if module_id in module_ids:
                     raise SystemExit(f"Duplicate Fabric API module ID: {module_id}")
                 module_ids.append(module_id)
-                module_jars.append(nested_path)
 
                 for info in module.infolist():
                     if info.is_dir():
@@ -101,9 +98,8 @@ def main():
                     if mixin not in mixins:
                         mixins.append(mixin)
                 widener = meta.get("accessWidener")
-                if widener:
-                    if widener not in access_wideners:
-                        access_wideners.append(widener)
+                if widener and widener not in access_wideners:
+                    access_wideners.append(widener)
                 for key, value in meta.get("languageAdapters", {}).items():
                     if key in language_adapters and language_adapters[key] != value:
                         raise SystemExit(f"Conflicting language adapter definition: {key}")
@@ -118,7 +114,6 @@ def main():
                     lines.append(line)
         files[name] = ("\n".join(lines) + "\n").encode("utf-8")
 
-    # Keep both the QAPI license and the upstream Fabric API notices in the distributable.
     repo_root = Path(__file__).resolve().parent.parent
     license_dir = output / "META-INF" / "licenses"
     license_dir.mkdir(parents=True, exist_ok=True)
@@ -129,13 +124,14 @@ def main():
     if not module_ids or not mixins or not access_wideners:
         raise SystemExit("Fabric API module metadata is incomplete; refusing to create a flattened mod")
 
+    provided_ids = sorted(set(module_ids + [aggregate_id]))
     metadata = {
         "schema_version": 1,
         "quilt_loader": {
             "group": "dev.antivision",
             "id": "qapi",
             "version": args.qapi_version,
-            "provides": module_ids,
+            "provides": provided_ids,
             "metadata": {
                 "name": "Quilt API",
                 "description": "QAPI bundles Fabric API modules rebuilt from source for Quilt Loader.",
@@ -167,6 +163,7 @@ def main():
     (output / "quilt.mod.json").write_text(json.dumps(metadata, indent=2) + "\n", encoding="utf-8")
 
     print(f"Flattened {len(module_ids)} Fabric API modules from {aggregate_path.name}")
+    print(f"Provided IDs: {', '.join(provided_ids)}")
     print(f"Copied {sum(name.endswith('.class') for name in files)} class files and {len(files)} unique resources")
     print(f"Registered {len(mixins)} mixin configs, {len(access_wideners)} class tweakers, and {sum(map(len, entrypoints.values()))} entrypoints")
     print(f"Output: {output}")
